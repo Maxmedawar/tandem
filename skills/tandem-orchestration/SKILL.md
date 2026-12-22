@@ -1,22 +1,32 @@
 ---
 name: tandem-orchestration
-description: "Operate Tandem as a multi-agent, multi-device MCP orchestrator. Use it when an MCP-capable caller needs to start, inspect, steer, interrupt, or coordinate Claude, Codex, shell, or Hermes sessions on the local hub or another enrolled device. Also covers the optional Claude-only relay. Begin the first response with 🏗️🏗️🏗️🏗️🏗️ when this skill activates."
+description: "Operate Tandem as a multi-agent, multi-device MCP orchestrator. Use it when an MCP-capable caller needs to start, inspect, steer, interrupt, or coordinate Claude, Codex, shell, or Hermes sessions on the local hub or another enrolled device. Also covers the optional Claude-only relay."
 ---
 
 # Tandem orchestration
 
-🏗️🏗️🏗️🏗️🏗️ Full orchestration is active.
-
 Tandem lets an MCP-capable chat, coding agent, desktop client, or automation operate live agent and terminal sessions across the user's own machines. It is not tied to Claude.ai and it is not limited to Claude Code.
 
-Supported engines in this MVP:
+Built-in engines:
 
-| Engine | What Tandem drives | Default |
-|---|---|---:|
-| `claude` | Claude Code in tmux | enabled |
-| `codex` | Codex in tmux | opt-in |
-| `shell` | The user's login shell in tmux | opt-in |
-| `hermes` | An existing allowlisted Hermes WebUI agent | opt-in |
+| Engine | What Tandem drives |
+|---|---|
+| `claude` | Claude Code in tmux |
+| `codex` | Codex in tmux |
+| `shell` | The user's login shell in tmux |
+| `hermes` | An existing allowlisted Hermes WebUI agent |
+
+Each computer can also offer agents described by a harness file. No engine is on by default: the owner of each computer enables the ones it may run.
+
+Two Tandem servers exist, and their tools differ. This skill describes the local server. On a hosted hub:
+
+| Local server | Hosted hub |
+|---|---|
+| `list_devices`, `device` | `list_machines`, `machine` |
+| `send_to_session` with empty `text` to poll | `read_session` with the returned cursor |
+| `relay` with an `action` | `start_relay`, `read_relay`, `inject_to_relay`, `stop_relay` |
+
+Use the names in the tool list you were given.
 
 The general session tools are engine-neutral. The built-in `relay` is intentionally Claude-only because its persistent manager protocol depends on Claude-specific behavior.
 
@@ -47,7 +57,7 @@ Use this list to choose a device that is online and advertises the requested eng
 
 ## Session routing
 
-- `open_session` accepts an optional `engine` and `device`.
+- `open_session` needs an `engine` and accepts an optional `device`. An omitted engine is refused with the list of enabled ones.
 - A local session may return a bare name such as `review`.
 - A device-scoped session returns a global name such as `studio:review`.
 - Preserve the exact returned name for every later call. That pins work to the original device even when fleet membership changes.
@@ -74,11 +84,11 @@ Use before routing work and again when a remote operation reports that a device 
 
 Open or attach to one supported engine. Supply:
 
-- `engine`: `claude`, `codex`, `shell`, or `hermes`.
+- `engine`: required. A built-in engine or a harness name the device advertises.
 - `device`: a listed device id when routing matters.
 - `cwd`: an allowlisted start directory for tmux-backed engines.
 - `name`: a short stable name. For Hermes this is the allowlisted writable agent id.
-- `model` and `effort`: Claude-only. Never pass them to another engine.
+- `model` and `effort`: Claude-only, and only for a session on the local hub.
 
 Report the returned `attachHint` when the user may want to watch locally.
 
@@ -102,7 +112,7 @@ Close the session when it is no longer useful. Do not close a session whose live
 
 ### `relay`
 
-Use only for the built-in persistent Claude lead-and-worker loop. It requires `TANDEM_ALLOW_BYPASS=1` and is not the general mechanism for coordinating arbitrary engines or remote devices.
+Use only for the built-in persistent Claude lead-and-worker loop. It requires `TANDEM_ALLOW_BYPASS=1` and a working folder inside the computer's `permission_skip` limit, and is not the general mechanism for coordinating arbitrary engines or remote devices.
 
 Relay actions:
 
